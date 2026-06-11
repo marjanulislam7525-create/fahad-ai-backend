@@ -7,12 +7,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-app = FastAPI(title="Fahad.ai Core Engine")
+app = FastAPI()
 
-# ওয়েবসাইট কানেক্ট করার পারমিশন
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -23,32 +22,20 @@ class ImageRequest(BaseModel):
     aspect_ratio: str = "1:1"
 
 @app.get("/")
-def home():
-    return {"message": "Fahad.ai Engine is Active!"}
+def read_root():
+    return {"message": "Fahad AI Backend is Running Successfully!"}
 
 @app.post("/generate-image/")
 async def generate_image(request: ImageRequest):
-    if not os.getenv("REPLICATE_API_TOKEN"):
-        raise HTTPException(status_code=500, detail="Token missing!")
-
+    token = os.getenv("REPLICATE_API_TOKEN")
+    if not token:
+        raise HTTPException(status_code=500, detail="Replicate Token Missing")
     try:
-        # পৃথিবীর সবচেয়ে ফাস্ট ইমেজ মডেল Flux Schnell
         output = replicate.run(
             "black-forest-labs/flux-schnell",
-            input={
-                "prompt": request.prompt,
-                "aspect_ratio": request.aspect_ratio,
-                "output_format": "webp",
-                "num_outputs": 1
-            }
+            input={"prompt": request.prompt, "aspect_ratio": request.aspect_ratio}
         )
-        if output and len(output) > 0:
+        if output:
             return {"status": "success", "image_url": output[0]}
-        else:
-            raise HTTPException(status_code=500, detail="Failed")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-fastapi
-uvicorn
-replicate
-python-dotenv
